@@ -1,16 +1,15 @@
 /**
  * 榜单页渲染：把引擎结果渲染成**自包含单文件 HTML**（内联样式、无 CDN、可离线打开）。
  *
- * 设计取向（据用户既定审美）：
- *  - 浅色卡片化 + 单一蓝色强调；深蓝题头 + 红色标线
- *  - 不用深色大屏、不用渐变发光、不用英文装饰、不用大圆角
- *  - 中文优先，数字右对齐，表格斑马纹
+ * 公开排名页沿用 site-theme.js 的统一视觉系统，每期只替换数据。
+ * 下方旧 STYLE 仅供历史独立诊断报告使用。
  *
  * 合规取向（这是产品能不能活的关键）：
  *  - 页面上必须常驻"排名依据 + 不可购买 + 可复算"声明
  *  - 合成/演示数据必须打醒目警告，防止被当成真实测评传播
  *  - 置信区间重叠必须显式写出"无统计差异"
  */
+import { renderResearchReport } from './site.js';
 
 const esc = (s) =>
   String(s ?? '')
@@ -84,13 +83,13 @@ function rankCell(r) {
   return `<span class="rank">${r.position}</span>`;
 }
 
-function mainTable(rows) {
+function mainTable(rows, showRanks = true) {
   const body = rows
     .map((r) => {
       const m = r.metrics;
       const w = r.meanWinRate;
       return `<tr>
-  <td class="n">${rankCell(r)}</td>
+  <td class="n">${showRanks ? rankCell(r) : '—'}</td>
   <td class="name">${esc(r.name)}</td>
   <td class="n">
     <span class="score">${numv(w)}</span>
@@ -107,7 +106,7 @@ function mainTable(rows) {
 </tr>`;
     })
     .join('\n');
-  return `<table>
+  return `<div class="table-scroll" tabindex="0" role="region" aria-label="行业认知指标表，可横向滚动"><table>
 <thead><tr>
   <th class="n">名次</th><th>实体</th>
   <th class="n">平均击败率</th><th class="n">95% 置信区间</th>
@@ -117,7 +116,7 @@ function mainTable(rows) {
 <tbody>
 ${body}
 </tbody>
-</table>`;
+</table></div>`;
 }
 
 function crossTable(view, entities, title, hint) {
@@ -130,7 +129,7 @@ function crossTable(view, entities, title, hint) {
         .map((k) => {
           const row = view[k].rows.find((r) => r.entityId === e.id);
           if (!row) return '<td class="n ci">—</td>';
-          return `<td class="n ci">#${row.position} <span style="color:#9aa6bb">/</span> ${numv(row.ars)}</td>`;
+          return `<td class="n ci">${numv(row.ars)}</td>`;
         })
         .join('');
       return `<tr><td class="name">${esc(e.name)}</td>${cells}</tr>`;
@@ -138,10 +137,10 @@ function crossTable(view, entities, title, hint) {
     .join('\n');
   return `<div class="card">
 <h2>${esc(title)}<span class="hint">${esc(hint)}</span></h2>
-<table><thead><tr><th>实体</th>${head}</tr></thead><tbody>
+<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}，可横向滚动"><table><thead><tr><th>实体</th>${head}</tr></thead><tbody>
 ${body}
-</tbody></table>
-<p class="note">分组后每组样本量变小，此处按 ARS 排序，仅用于对比观察，不作为名次依据。</p>
+</tbody></table></div>
+<p class="note">分组后每组样本量变小，此处仅展示 ARS 综合分，不作为名次依据。</p>
 </div>`;
 }
 
@@ -149,7 +148,7 @@ ${body}
  * 分赛道并列榜。
  * 存在理由：DSE 补习社与留学中介不是同一赛道，混算成一个名次序列在事实层面就是错的。
  */
-function typeSections(lb) {
+function typeSections(lb, showRanks = true) {
   if (!lb.groups || !Object.keys(lb.groups).length) return '';
   const labels = lb.consortium.typeLabels ?? {};
   return Object.entries(lb.groups)
@@ -157,7 +156,7 @@ function typeSections(lb) {
       const body = g.rows
         .map(
           (r) => `<tr>
-  <td class="n">${rankCell(r)}</td>
+  <td class="n">${showRanks ? rankCell(r) : '—'}</td>
   <td class="name">${esc(r.name)}</td>
   <td class="n"><span class="score">${numv(r.meanWinRate)}</span>
     <div class="bar"><i style="width:${r.meanWinRate === null ? 0 : Math.max(0, Math.min(100, r.meanWinRate))}%"></i></div>
@@ -171,17 +170,16 @@ function typeSections(lb) {
       const allZero = g.rows.length > 0 && g.rows.every((r) => (r.metrics.mentionRate ?? 0) === 0);
       return `<div class="card">
 <h2>${esc(labels[key] ?? key)}<span class="hint">分赛道独立排名，不与其它赛道比名次</span></h2>
-<table><thead><tr>
+<div class="table-scroll" tabindex="0" role="region" aria-label="分赛道指标表，可横向滚动"><table><thead><tr>
   <th class="n">名次</th><th>实体</th><th class="n">平均击败率</th>
   <th class="n">95% 置信区间</th><th class="n">提及率</th>
 </tr></thead><tbody>
 ${body}
-</tbody></table>
+</tbody></table></div>
 ${
   allZero
     ? `<p class="notice" style="margin-top:14px"><b>这个赛道全部 ${g.rows.length} 个候选，在本次采样的全部回答里一次都没有被 AI 提到。</b>
-这不是"排名靠后"，而是认知空白 —— 用户问 AI 时，AI 根本不会想到这个赛道里的任何一家。
-对身处其中的机构来说，这是最值得优先处理的信号。</p>`
+这仅说明这些候选未出现在本批回答中，不代表整个行业无人被提及；仍需核对漏收录的企业。</p>`
     : ''
 }
 </div>`;
@@ -197,6 +195,8 @@ export function renderLeaderboardHtml(lb, opts = {}) {
   const { consortium, rows, meta, byEngine, byRegion } = lb;
   const siteName = opts.siteName ?? 'AI 认知榜';
   const generatedAt = opts.generatedAt ?? new Date().toISOString().slice(0, 10);
+  const issue = opts.issue ?? consortium.issue ?? generatedAt.slice(0, 7);
+  const home = opts.home ?? 'index.html';
   const isSynthetic = Boolean(consortium.synthetic) || lb.parsedSamples.some((s) => s.synthetic);
 
   const bands = [...new Set(rows.filter((r) => r.band).map((r) => `${r.band[0]}–${r.band[1]}`))];
@@ -213,27 +213,23 @@ export function renderLeaderboardHtml(lb, opts = {}) {
   // 样本量过低时**不出榜**。3 条样本排 34 个实体的名次是噪声，不是结果 ——
   // 挂出来就会被当成结论看，这是最危险的一种错误。
   const minNeeded = Math.max(10, Math.ceil(rows.length / 2));
-  const tooThinToRank = meta.totalSamples < minNeeded;
+  const tooThinToRank = meta.totalSamples < minNeeded || meta.reportable === false;
+  const validSamples = lb.parsedSamples.filter(s => !s.error && typeof s.raw === 'string' && s.raw.trim());
+  const models = [...new Set(validSamples.map(s => s.model).filter(Boolean))];
+  const dates = validSamples.map(s => s.timestamp ?? s.collectedAt).filter(Boolean).sort();
+  const questions = consortium.prompts ?? [];
 
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(consortium.title ?? consortium.id)} — ${esc(siteName)}</title>
-<style>${STYLE}</style>
-</head>
-<body>
-<header>
-  <div class="wrap">
-    <p class="brand">${esc(opts.brand ?? '贺去病')} · ${esc(siteName)}</p>
+  return renderResearchReport({ title: `${consortium.title ?? consortium.id} · ${issue} — ${opts.brand ?? '贺去病'}`,
+    description: `${consortium.title ?? consortium.id}，${issue} 期。公开采样范围、统计不确定性与研究方法。`,
+    brand: opts.brand, home, method: opts.method, generatedAt, methodologyVersion: meta.methodologyVersion,
+    content: `<nav class="breadcrumb" aria-label="当前位置"><a href="${esc(home)}">行业观察</a><span>/</span><span>${esc(issue)}</span></nav>
+  <section class="report-hero">
+    <p class="eyebrow">HEQUBING · ${esc(issue)} · 行业观察</p>
     <h1>${esc(consortium.title ?? consortium.id)}</h1>
-    <p class="sub">AI 认识谁、推荐谁，又认错了谁</p>
-    ${opts.nav ? `<p class="nav">${opts.nav}</p>` : ''}
-  </div>
-</header>
-
-<div class="wrap">
+    <p class="hero-copy">${esc(siteName)} · 记录同一批采购问题中，AI 对不同企业的提及。</p>
+    <p class="report-meta">研究期号 ${esc(issue)} · 页面生成 ${esc(generatedAt)} · ${isSynthetic ? '演示数据，不可引用' : tooThinToRank ? '样本不足，尚不出榜' : '行业调查结果'}</p>
+    ${opts.nav ? `<nav class="report-nav" aria-label="报告导航">${opts.nav}</nav>` : ''}
+  </section>
 ${
   isSynthetic
     ? `<div class="warn"><b>演示数据警告。</b>本页所有回答均为程序合成的模拟样本，用于验证统计口径与页面形态，
@@ -241,9 +237,16 @@ ${
     : ''
 }
   <div class="notice">
-    <b>本榜不卖名次。</b>排名由公开方法论的实测数据生成，原始回答全量存档，任何人可复算得到同一结果。
+    <b>本榜不卖名次。</b>调查记录 AI 回答中的提及，不评定产品或服务质量。方法公开，原始回答存档；完整复算需要对应样本与参数。
     若两个实体的置信区间重叠，本页只报并列，不宣称优劣。
   </div>
+
+  <section class="card report-meta" aria-label="本期采样范围">
+    <h2>本期采样范围</h2>
+    <p>研究期号：${esc(issue)} · 采样时间：${dates.length ? `${esc(dates[0])} 至 ${esc(dates.at(-1))}` : '未记录'}</p>
+    <p>采样通道：${esc(meta.engines.join('、')) || '未记录'} · 模型版本：${esc(models.join('、')) || '未记录'}</p>
+    <p>地域标签：${esc(meta.regions.join('、')) || '未知'}。API 回答不等同于同名消费端 App 的回答；地区标签不证明地域差异。</p>
+  </section>
 
   <div class="card">
     <div class="stats">
@@ -270,12 +273,12 @@ ${
       <b>用这个样本量排出来的名次是噪声，不是结论</b> —— 与其发一个会被推翻的榜，不如先不发。
       请先增加采样量（更多问题、更多 AI、更多次重复）。
     </div>
-    <p class="note">下方仍列出各实体的原始指标，供数据核对；但<b>名次一栏不作为任何结论使用</b>。</p>`
+    <p class="note">下方指标仅供数据核对，名次留空。达到最低样本量后仍需完成主体、漏收录与统计审核。</p>`
         : ''
     }
-    ${mainTable(rows)}
+    ${mainTable(rows, !tooThinToRank)}
     ${
-      thinSample
+      thinSample && !tooThinToRank
         ? `<div class="notice" style="margin-top:14px">
       <b>样本量提示：本榜最大的并列区间覆盖了 ${Math.round(bandShare * 100)}% 的候选（第 ${widest.join('–')} 名）。</b>
       这意味着当前的回答数量<b>不足以把这些实体区分开</b>。头部几名与"全部零提及"的赛道级结论可以参考，
@@ -284,17 +287,17 @@ ${
         : ''
     }
     ${
-      bands.length
+      bands.length && !tooThinToRank
         ? `<p class="note"><b>统计不可区分：</b>第 ${bands.join('、')} 名的置信区间互相重叠，
 在该区间内不得宣称任何一方优于另一方。</p>`
         : ''
     }
     <p class="note">名次依据是<b>平均成对击败率</b>：成对比较在同一条回答内部完成，
-抵消了问题难度与模型偏好；ARS（综合分）仅用于展示与趋势追踪。</p>
+让品牌面对同一条回答；题库、模型和时间窗的选择仍会影响结论。ARS（综合分）仅用于展示与趋势追踪。</p>
     <p class="note"><b>CAV 下界</b>是防小样本虚高的机制：3 次采样全中也只能报 55.6%，而不是 100%。对外引用提及率请用这一列。</p>
   </div>
 
-  ${typeSections(lb)}
+  ${typeSections(lb, !tooThinToRank)}
 
   <div class="two">
     ${crossTable(byEngine, consortium.entities ?? [], '同一批问题，不同 AI 的答案', '分采样通道')}
@@ -321,8 +324,8 @@ ${
       : ''
   }
 
-  <div class="card">
-    <h2>评分方法与可复算性</h2>
+  <details class="card report-evidence">
+    <summary>评分方法与可复算性</summary>
     <ul class="kv">
       <li><b>排序依据：</b>成对击败率 = 100 × A 被提及而 B 未被提及的回答数 ÷ 至少一方被提及的回答数。</li>
       <li><b>指标权重：</b>${Object.entries(meta.weights).map(([k, v]) => `${esc(k)} ${(v * 100).toFixed(0)}%`).join(' · ')}（先验设定，不随参赛者变动，不做数据拟合）</li>
@@ -332,14 +335,13 @@ ${
       <li><b>方法论指纹：</b><code>${esc(meta.fingerprint)}</code>（权重、锚点、空值策略任一变动，指纹即变）</li>
       <li><b>原始回答：</b>每条结论均可回溯到一条未经修改的 AI 原始回答及其采样参数。</li>
     </ul>
-  </div>
-
-  <footer>
-    生成日期 ${esc(generatedAt)}｜${esc(siteName)}｜方法论版本 ${esc(meta.methodologyVersion)}
-  </footer>
-</div>
-</body>
-</html>`;
+    <p class="note">原始回答未随网页公开。申请复核时请提供期号与方法论指纹，以匹配同批样本。</p>
+  </details>
+  <details class="card report-evidence"><summary>本期题库与证据入口</summary>
+    ${questions.length ? `<ol class="questions">${questions.map(q => `<li><p>${esc(q.text ?? q.prompt ?? q.id)}</p><small>${esc(q.id)} · ${(q.purpose ?? 'ranking') === 'ranking' ? '认知比较题' : '采购方法题'}</small></li>`).join('')}</ol>` : '<p class="note">本数据未附完整题库，复核时需补齐。</p>'}
+    <p class="note">${opts.dataUrl ? `<a class="text-link" href="${esc(opts.dataUrl)}">下载本期公开统计 JSON</a> · ` : ''}<a class="text-link" href="${esc(opts.method ?? 'methodology.html')}">查看统一研究方法</a></p>
+  </details>
+  <section class="contact-band"><div><h2>看清差异，再确定下一步。</h2><p>带着企业官网和本期观察，申请证据复核或企业诊断。</p></div><a class="button" href="https://www.hequbing.com/about.html#contact">联系贺去病 ↗</a></section>` });
 }
 
 /* ------------------------------------------------------------------ */

@@ -30,8 +30,6 @@ function readJsonl(path) {
     });
 }
 
-const NAV = '<a href="index.html">← 全部榜单</a><a href="methodology.html">方法论</a>';
-
 /**
  * 自动挑选数据源。
  *
@@ -92,6 +90,7 @@ export function buildSite({ configPath, outDir, only, basePath }) {
   // 约定：site.config.json 放在 site/ 下，项目根是它的上一级
   const root = resolve(dirname(configAbs), '..');
   const config = JSON.parse(readFileSync(configAbs, 'utf8'));
+  if (config.issue !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(config.issue)) throw new Error('期号必须为 YYYY-MM');
   const catalog = config.catalog ? JSON.parse(readFileSync(resolve(root, config.catalog), 'utf8')) : null;
   const cohort = config.cohort ? JSON.parse(readFileSync(resolve(root, config.cohort), 'utf8')) : null;
   if (cohort && cohort.issue !== config.issue) throw new Error('候选清单期号与网站期号不一致');
@@ -140,30 +139,39 @@ export function buildSite({ configPath, outDir, only, basePath }) {
     const rankingOnly = board.rankingOnly ?? config.rankingOnly ?? false;
     const lb = buildLeaderboard({ consortium, samples, rankingOnly });
 
-    const href = `${consortium.id}.html`;
+    const issuePrefix = config.issue ? `${config.issue}/` : '';
+    const href = `${issuePrefix}${consortium.id}.html`;
+    const dataUrl = `data/${issuePrefix}${consortium.id}.json`;
+    const rootLink = config.issue ? '../' : '';
     const html = renderLeaderboardHtml(lb, {
       siteName: config.siteName,
       brand: config.brand,
-      nav: NAV,
+      issue: config.issue,
+      home: `${rootLink}index.html`,
+      method: `${rootLink}methodology.html`,
+      dataUrl: `${rootLink}${dataUrl}`,
     });
+    mkdirSync(dirname(resolve(out, href)), { recursive: true });
     writeFileSync(resolve(out, href), html, 'utf8');
     written.push(href);
     builtMeta.push(lb.meta);
 
     // 开放数据与页面同源生成，保证订阅方拿到的数字与网页上完全一致
-    const dataDir = resolve(out, 'data');
+    const dataDir = dirname(resolve(out, dataUrl));
     mkdirSync(dataDir, { recursive: true });
     writeFileSync(
-      resolve(dataDir, `${consortium.id}.json`),
-      JSON.stringify(toPublicJson({ consortium, lb }), null, 2),
+      resolve(out, dataUrl),
+      JSON.stringify({ ...toPublicJson({ consortium, lb }), ...(config.issue ? { issue: config.issue } : {}) }, null, 2),
       'utf8',
     );
-    written.push(`data/${consortium.id}.json`);
+    written.push(dataUrl);
 
     boards.push({
       id: consortium.id,
       title: consortium.title ?? consortium.id,
       href,
+      dataUrl,
+      issue: config.issue,
       category: consortium.category,
       sampleCount: lb.meta.totalSamples,
       entityCount: lb.meta.entities,

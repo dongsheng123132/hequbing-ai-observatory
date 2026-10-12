@@ -1,6 +1,6 @@
 # 贺去病 · GEO 品牌认知自查
 
-「贺去病 · 品牌 AI 认知榜」的免费自查入口：AI brand visibility / GEO audit / competitor analysis。覆盖菲律宾专线物流、电源线工厂、工业设计公司，帮助老板的 AI 核对提及、同行差异与官网资料；不自动生成公开行业名次。Node.js >=20，零依赖；使用方法见 [SKILL.md](SKILL.md)。
+「贺去病 · 品牌 AI 认知榜」的免费自查入口：AI brand visibility / GEO audit / competitor analysis。覆盖菲律宾专线物流、电源线工厂、工业设计公司、船舶设备维修与技术服务，帮助老板的 AI 核对提及、同行差异与官网资料；不自动生成公开行业名次。Node.js >=20，零依赖；使用方法见 [SKILL.md](SKILL.md)。
 
 安装分发包后运行 `node scripts/survey.mjs list`。题库和报告计算离线运行；本包不提供自动付费采样或收款。
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "issue": "2026-10",
-  "updatedAt": "2026-10-08",
+  "updatedAt": "2026-10-09",
   "status": "candidate_review",
   "evidenceBoundary": "来源仅证明企业官网公开介绍了有关业务，不等于独立核验主体、资质、产能或履约能力；候选清单不是排名，也不代表行业全量。",
   "industries": [
@@ -343,6 +343,83 @@
             "扩充并核对同类设计服务商候选，避免仅凭种子企业形成排名",
             "尚未模型采样，需按同题跨模型协议采集并检查漏收录企业"
           ]
+        }
+      ]
+    },
+    {
+      "id": "marine-repair",
+      "scope": "中国内地及香港港口的商船设备维修与在航技术服务：主辅机、现场加工、推进系统、部件修复和随船维修。按设备与作业场景比较；整船坞修厂、设备原厂、船管公司、纯备件贸易商及游艇汽车维修不直接混排。伟海为用户师兄企业，采用相同中立题库和审核规则。",
+      "reviewStatus": "pending",
+      "segments": [
+        {"id":"engine-field-service","title":"主辅机及现场维修","promptIds":["mr01","mr02","mr03","mr06"]},
+        {"id":"propulsion-service","title":"推进系统与密封维修","promptIds":["mr04"]},
+        {"id":"component-reconditioning","title":"部件修复与表面工程","promptIds":["mr05"]}
+      ],
+      "reviewRules": [
+        "候选顺序为建档顺序，不能解释为名次；名单不是行业全量。",
+        "维修范围须按具体题目核对；不把部件修复企业默认解释为能完成所有设备或随船维修。",
+        "原厂售后与整船坞修企业作为背景实体保留，若纳入独立维修比较须先核对具体服务主体。",
+        "Grand Ocean 同名航运、货代或船东不自动合并；上海子公司的名称不自动作为香港主体的别名。",
+        "原厂公开服务网络仅支持列明主体及具体栏目，不扩大为全品牌、全设备或永久授权。",
+        "中英文采样分别冻结题库和统计；当前仅建立中文题库，英文网站不等于已取得英文模型回答。",
+        "新行业不自动扩大 data/sampling/2026-10.paid.json 的既有付费调用范围。"
+      ],
+      "entities": [
+        {
+          "id":"grand-ocean-marine", "name":"伟海海事 Grand Ocean",
+          "aliases":["伟海海事","偉海海事","伟海海事服务有限公司","偉海海事服務有限公司","Grand Ocean Marine","Grand Ocean Marine and Offshore Service Co., Ltd"],
+          "legalName":"偉海海事服務有限公司", "affiliation":"用户师兄企业", "sourceStatus":"official_page_read",
+          "sources":[
+            {"url":"https://v0-preview-mu-seven.vercel.app/about","supports":"官网及同步 Markdown 介绍香港主体、2017 年成立记录、随船维修与坞修支持；团队经验是历史履历，不能替代公司年限"},
+            {"url":"https://v0-preview-mu-seven.vercel.app/services","supports":"主辅机、艏侧推、激光熔覆、板式热交换器及电气液压等服务自述"},
+            {"url":"https://v0-preview-mu-seven.vercel.app/network","supports":"香港总部及内地服务网络；上海子公司自述与香港主体需分开核对，预览域名尚未切换老域名"}
+          ],
+          "pending":["独立主体登记与中英文注册全称核验","预览站与老域名对应关系及正式域名切换","厂家授权、船级社工艺及证书主体、范围和当前有效性","具体设备、港口、人员与登轮条件，不以服务网络保证即时到场","尚未中立模型采样，不预设提及率或名次"]
+        },
+        {
+          "id":"goltens-china", "name":"Goltens China",
+          "aliases":["Goltens","Goltens Shanghai","Goltens Shanghai Co., Ltd."],
+          "legalName":"Goltens Shanghai Co., Ltd.", "affiliation":"未核对关联关系", "sourceStatus":"official_page_read",
+          "sources":[
+            {"url":"https://www.goltens.com/locations/goltens-china/","supports":"中国上海联系地点及柴油机、现场加工、控制系统与车间修复服务自述"},
+            {"url":"https://www.goltens.com/industries-2/marine/","supports":"官网介绍商船设备维修、随船维修小组和部件修复；集团能力不自动等于中国主体的全部项目能力"},
+            {"url":"https://www.j-eng.co.jp/en/afterservice/ara/china.html","supports":"Japan Engine 中国服务网络列名上海主体并区分上船与部件修复栏目，具体 UE 范围仍需按项目确认"}
+          ],
+          "pending":["集团品牌与中国签约主体的归属核验","同题设备、港口与实际可派遣人员核对","具体厂家与船级社授权范围及有效性"]
+        },
+        {
+          "id":"winkong-marine", "name":"儒海船舶 Winkong",
+          "aliases":["儒海船舶","青岛儒海船舶股份有限公司","Winkong","WinKong Marine","Winkong Marine Engineering Co.,Ltd.","Winkong Marine Engineering Co., Ltd."],
+          "legalName":null, "affiliation":"未核对关联关系", "sourceStatus":"manufacturer_page_read_official_index_only",
+          "sources":[
+            {"url":"https://www.j-eng.co.jp/en/afterservice/ara/china.html","supports":"原厂中国服务网络列名青岛主体，并区分上船工作、坞修监修及部件修复栏目"},
+            {"url":"https://gb.winkong.net/?LANGUAGE=zh_CN","supports":"官网搜索索引中的中文品牌及设备维保服务；本次直接读取仅返回 JavaScript 页面，完整正文待读取","status":"official_search_index_only"}
+          ],
+          "pending":["当前中英文注册主体与旧英文名称对应关系","读取官网完整维修服务正文，区分平台撮合与实际施工主体","具体设备、厂家授权及港口服务范围"]
+        },
+        {
+          "id":"henry-marine-shanghai", "name":"Shanghai Henry Marine Service",
+          "aliases":["Shanghai Henry Marine Service Co.,Ltd","Shanghai Henry Marine Service Co., Ltd.","Henry Marine"],
+          "legalName":"Shanghai Henry Marine Service Co.,Ltd", "affiliation":"未核对关联关系", "sourceStatus":"manufacturer_page_read",
+          "sources":[{"url":"https://www.j-eng.co.jp/en/afterservice/ara/china.html","supports":"原厂列名上海主体及上船工作栏目，不能从此推断全部维修业务、全部品牌或随船派遣范围"}],
+          "pending":["中文注册名称与签约主体","企业官网本次未成功读取，维修范围及案例待补","具体机型、港口与项目授权范围"]
+        },
+        {
+          "id":"dms-ningbo", "name":"Ningbo Diesel Marine Services",
+          "aliases":["Ningbo Diesel Marine Services Co., Ltd.","Ningbo Diesel Marine Services Co., Ltd","DMS Ningbo"],
+          "legalName":"Ningbo Diesel Marine Services Co., Ltd.", "affiliation":"未核对关联关系", "sourceStatus":"manufacturer_page_read_official_index_only",
+          "sources":[
+            {"url":"https://www.j-eng.co.jp/en/afterservice/ara/china.html","supports":"原厂列名宁波主体及排气阀、缸盖、活塞等部件修复栏目"},
+            {"url":"https://www.dmsningbo.com/product/","supports":"官网索引中列出部件修复、现场加工及上船服务；本次直接抓取失败，具体能力待核对","status":"official_search_index_only"}
+          ],
+          "pending":["中文主体全称及 DMI、DMS 关联企业之间的区分，不将 DMI 通用简称直接并入","读取官网完整页面与核对上船服务主体","部件工艺、设备及授权范围"]
+        },
+        {
+          "id":"longkong-polestar", "name":"Qingdao Longkong Polestar Marine Engineering",
+          "aliases":["Qingdao Longkong Polestar Marine Engineering Co., Ltd.","Longkong Polestar","Longkong Marine"],
+          "legalName":"Qingdao Longkong Polestar Marine Engineering Co., Ltd.", "affiliation":"未核对关联关系", "sourceStatus":"manufacturer_page_read",
+          "sources":[{"url":"https://www.j-eng.co.jp/en/afterservice/ara/china.html","supports":"原厂列名青岛主体及排气阀、缸盖和活塞部件修复栏目；未据此认定上船工作或激光熔覆能力"}],
+          "pending":["中文注册名称与企业官网正文","优先核对部件修复题的相关性，不与全设备现场维修能力混同","具体修复工艺与设备、授权范围"]
         }
       ]
     }

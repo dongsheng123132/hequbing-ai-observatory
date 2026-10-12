@@ -7,7 +7,7 @@
 - [GEO 品牌认知自查 Skill](skills/hequbing-industry-survey/SKILL.md)
 - [可安装的完整 Skill 包](https://github.com/dongsheng123132/hequbing-ai-observatory/releases/latest)
 
-当前支持菲律宾专线物流、电源线工厂、工业设计公司。金标设计（深圳市金标源创工业设计有限公司）已纳入工业设计候选，待采样；各行业尚未发布正式名次。候选来源不等于独立核验或推荐。
+当前支持菲律宾专线物流、电源线工厂、工业设计公司、船舶设备维修与技术服务。金标设计及伟海海事 Grand Ocean 已分别纳入工业设计和船舶维修候选，待采样；各行业尚未发布正式名次。船舶维修按设备与作业场景核对，船厂、设备原厂和纯备件商不直接混排。候选来源不等于独立核验或推荐。
 
 Node.js >=20，零第三方运行依赖：
 
@@ -16,6 +16,7 @@ npm test
 npm run build
 node skills/hequbing-industry-survey/scripts/survey.mjs list
 node skills/hequbing-industry-survey/scripts/survey.mjs plan --industry industrial-design
+node skills/hequbing-industry-survey/scripts/survey.mjs plan --industry marine-repair
 node engine/tools/build-survey-skill.mjs ./skill-package
 ```
 

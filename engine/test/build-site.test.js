@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { autoFindSamples, buildSite } from '../src/build-site.js';
+import { buildLeaderboard } from '../src/index.js';
+import { renderLeaderboardHtml } from '../src/render.js';
 
 /**
  * 这个函数被修过两次、两次都静默出错，所以测试必须钉死业务优先级：
@@ -17,6 +20,31 @@ function makeRoot() {
   return root;
 }
 
+test('船舶行业使用真实候选和冻结题库，筹备页不展示名次', () => {
+  const out = makeRoot();
+  try {
+    const configPath = fileURLToPath(new URL('../../site/site.config.json', import.meta.url));
+    buildSite({ configPath, outDir: out, only: 'marine-repair' });
+    const data = JSON.parse(readFileSync(join(out, 'data/2026-10/marine-repair.json'), 'utf8'));
+    assert.equal(data.status, 'planned');
+    assert.equal(data.reportable, false);
+    assert.equal(data.sampleCount, null);
+    assert.deepEqual(data.rows, []);
+    assert.equal(data.prompts.filter(p => p.purpose === 'ranking').length, 6);
+    assert.equal(data.prompts.filter(p => p.purpose === 'behavior').length, 2);
+    assert.ok(data.candidateReview.entities.length > 1);
+    assert.equal(data.candidateReview.entities[0].id, 'grand-ocean-marine');
+    const html = readFileSync(join(out, '2026-10/marine-repair.html'), 'utf8');
+    assert.match(html, /用户师兄企业/);
+    assert.match(html, /待采样，尚未发布名次/);
+    assert.match(html, /船厂/);
+    assert.doesNotMatch(html, /第 1 名|排名表/);
+  } finally {
+    assert.ok(out.startsWith(join(tmpdir(), 'ari-site-')));
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
 function write(root, name, rows) {
   const lines = rows.map((r) => JSON.stringify(r)).join('\n') + '\n';
   writeFileSync(join(root, 'data', 'samples', name), lines, 'utf8');
@@ -24,6 +52,53 @@ function write(root, name, rows) {
 
 const real = (i) => ({ sampleId: `r${i}`, raw: 'ok', engine: 'e1' });
 const synth = (i) => ({ sampleId: `s${i}`, raw: 'ok', engine: 'e1', synthetic: true });
+
+test('每期结果链接到同一期数据和统一导航；演示、并列与小样本限制不因换模板丢失', () => {
+  const root = makeRoot();
+  try {
+    mkdirSync(join(root, 'site'));
+    const consortium = { id:'x',title:'模板验收行业',synthetic:true,groupBy:'type',bootstrap:{iterations:40,seed:7},
+      entities:[{id:'a',name:'测试甲公司',type:'制造'},{id:'b',name:'测试乙公司',type:'制造'}],
+      prompts:[{id:'q1',purpose:'ranking',text:'<script>选哪家？</script>'}] };
+    const samples = Array.from({length:24}, (_,i) => ({sampleId:`test-${i}`,promptId:'q1',engine:`e${i%2}`,model:`model${i%2}`,region:'unknown',timestamp:'2026-10-08T00:00:00Z',synthetic:true,raw:i%2 ? '1. 测试甲公司' : '1. 测试乙公司'}));
+    write(root,'x.demo.samples.jsonl',samples);
+    writeFileSync(join(root,'consortium.json'),JSON.stringify(consortium));
+    const config = {siteName:'品牌 AI 认知榜',brand:'贺去病',issue:'2026-10',boards:[{consortium:'consortium.json'}]};
+    const configPath = join(root,'site','site.config.json');
+    writeFileSync(configPath,JSON.stringify(config));
+    buildSite({configPath,outDir:'out'});
+    const firstIndex = JSON.parse(readFileSync(join(root,'out','data','index.json'),'utf8'));
+    const entry = firstIndex.datasets[0];
+    assert.equal(entry.issue,'2026-10');
+    assert.equal(entry.pageUrl,'2026-10/x.html');
+    assert.equal(entry.url,'data/2026-10/x.json');
+    const firstPage = readFileSync(join(root,'out',entry.pageUrl),'utf8');
+    assert.match(firstPage,/href="\.\.\/data\/2026-10\/x.json"/);
+    assert.match(firstPage,/href="\.\.\/methodology.html"/);
+    assert.match(firstPage,/class="masthead"/);
+    assert.match(firstPage,/class="site-footer"/);
+    assert.match(firstPage,/演示数据警告/);
+    assert.match(firstPage,/class="rank banded">1–2/);
+    assert.match(firstPage,/&lt;script&gt;选哪家/);
+    assert.doesNotMatch(firstPage,/<script>/);
+    const published = JSON.parse(readFileSync(join(root,'out',entry.url),'utf8'));
+    assert.equal(published.issue,'2026-10');
+    const thin = renderLeaderboardHtml(buildLeaderboard({consortium,samples:samples.slice(0,3)}));
+    assert.match(thin,/样本量不足，暂不展示排名/);
+    assert.doesNotMatch(thin,/class="rank(?: banded)?"/);
+    assert.doesNotMatch(thin,/<td[^>]*>#\d/);
+    config.issue='2026-11';
+    writeFileSync(configPath,JSON.stringify(config));
+    buildSite({configPath,outDir:'out'});
+    const secondPage=readFileSync(join(root,'out','2026-11','x.html'),'utf8');
+    assert.match(secondPage,/研究期号 2026-11/);
+    assert.match(secondPage,/href="\.\.\/data\/2026-11\/x.json"/);
+    assert.equal(secondPage.match(/<style>([\s\S]*?)<\/style>/)[1],firstPage.match(/<style>([\s\S]*?)<\/style>/)[1]);
+    assert.equal(readFileSync(join(root,'out',entry.pageUrl),'utf8'),firstPage);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('真实数据优先于合成数据，即使合成数据条数更多', () => {
   const root = makeRoot();

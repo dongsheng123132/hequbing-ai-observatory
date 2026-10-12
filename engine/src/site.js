@@ -1,5 +1,5 @@
 /** 公开行业观察：业务信息优先，研究证据按需展开。 */
-import { SITE_STYLE, industryArt, orbitArt } from './site-theme.js';
+import { SITE_STYLE, REPORT_STYLE, industryArt, orbitArt } from './site-theme.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const CONTACT = 'https://www.hequbing.com/about.html#contact';
@@ -9,6 +9,7 @@ const industryInfo = {
   'philippines-logistics': { label: 'CROSS-BORDER LOGISTICS', short: '菲律宾专线物流', intro: '从中国出发，抵达菲律宾。观察 AI 如何识别专线服务商，以及在跨境物流采购中向企业推荐谁。', scope: '海运与空运 · 清关与派送' },
   'power-cord-factories': { label: 'POWER & MANUFACTURING', short: '电源线工厂', intro: '一条电源线背后，是标准、认证与制造能力。观察 AI 在 AC 电源线采购场景中如何识别供应商。', scope: 'AC 电源线 · 制造与配套' },
   'industrial-design': { label: 'INDUSTRIAL DESIGN', short: '工业设计公司', intro: '从产品构想到量产之前，企业如何找到合适的设计伙伴？观察 AI 在真实采购问题中，会提到哪些工业设计公司。', scope: '产品研究 · 外观与结构设计' },
+  'marine-repair': { label: 'MARINE REPAIR & TECHNICAL SERVICES', short: '船舶设备维修与技术服务', intro: '从港口到航行中的维修需求，船东如何找到技术服务伙伴？观察 AI 在主辅机、推进系统和部件修复问题中，会提到哪些服务商。', scope: '主辅机与推进系统 · 现场与部件修复' },
 };
 const infoFor = b => industryInfo[b.id] ?? { label: 'INDUSTRY OBSERVATION', short: (b.title ?? '').replace(/\s*AI\s*认知榜$/, ''), intro: b.market ?? b.category ?? '', scope: b.category ?? b.market ?? '' };
 const statusFor = b => b.status === 'planned' ? '待采样，尚未发布名次' : b.status === 'collecting' ? '首期采样中，尚未发布名次' : '本期观察已发布';
@@ -21,8 +22,12 @@ function header({ brand = '贺去病', home = 'index.html', method = 'methodolog
 function footer({ brand = '贺去病', method = 'methodology.html', generatedAt, methodologyVersion } = {}) {
   return `<footer class="site-footer"><div class="wrap"><div class="footer-top"><div><span class="brand-name">${esc(brand)}</span><span class="brand-caption">品牌 AI 认知榜 · HEQUBING</span></div><nav class="footer-nav" aria-label="页尾导航"><a href="${esc(method)}">研究方法</a><a href="${DIRECTORY}">开放企业档案</a><a href="${REPO}">开源项目 ↗</a></nav></div><div class="footer-bottom"><span>观察 AI 如何认识企业。研究独立，名次不出售。</span><span>${generatedAt ? `更新 ${esc(generatedAt)} · ` : ''}${methodologyVersion ? `方法 v${esc(methodologyVersion)}` : '观察 AI 回答不等于评定产品或服务质量'}</span></div></div></footer>`;
 }
-function page({ title, description, basePath, content }) {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">${basePath ? `<base href="${esc(basePath)}">` : ''}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#193e35"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><style>${SITE_STYLE}</style></head><body>${content}</body></html>`;
+function page({ title, description, basePath, content, extraStyle = '' }) {
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">${basePath ? `<base href="${esc(basePath)}">` : ''}<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#193e35"><title>${esc(title)}</title><meta name="description" content="${esc(description)}"><style>${SITE_STYLE}${extraStyle}</style></head><body>${content}</body></html>`;
+}
+/** 每期结果沿用首页、进度页的方法、品牌与导航；正文只负责呈现当期数据。 */
+export function renderResearchReport({ title, description, brand, home = 'index.html', method = 'methodology.html', generatedAt, methodologyVersion, content }) {
+  return page({ title, description, extraStyle: REPORT_STYLE, content: `${header({brand,home,method})}<main class="wrap research-report" id="main">${content}</main>${footer({brand,method,generatedAt,methodologyVersion})}` });
 }
 function contactBand() {
   return `<section class="contact-band" id="contact"><div><h2>从看见差异，到找到下一步。</h2><p>带着你的公司、官网与具体问题，和我们聊一聊。</p></div><a class="button" href="${CONTACT}">申请企业诊断 <span aria-hidden="true">↗</span></a></section>`;
@@ -34,7 +39,7 @@ export function renderSiteIndex({ siteName, brand, tagline, boards, generatedAt,
     const info = infoFor(b);
     return `<a class="board" href="${esc(b.href)}"><div class="board-top"><span class="serial">${String(i + 1).padStart(2, '0')} / 行业</span><span class="status ${b.status === 'planned' ? 'planned' : ''}">${b.status === 'planned' ? '调查筹备' : b.status === 'collecting' ? '采样进行中' : '已发布'}</span></div><div class="industry-art">${industryArt(b.id)}</div><div class="industry-label" lang="en">${info.label}</div><h3>${esc(info.short)}</h3><p>${esc(info.scope)}</p><p>${['planned', 'collecting'].includes(b.status) ? esc(statusFor(b)) : `${esc(b.sampleCount)} 条样本 · ${esc(b.entityCount)} 个候选`}${b.isSynthetic ? ' · 演示数据' : ''}</p><div class="board-footer"><span>查看本期观察</span><span class="arrow" aria-hidden="true">↗</span></div></a>`;
   }).join('');
-  return page({ title: `${brand} · ${siteName}`, description: `${tagline} 贺去病定期观察物流、制造与工业设计行业的 AI 品牌认知，公开研究方法与企业资料。`, basePath, content: `${header({brand})}
+  return page({ title: `${brand} · ${siteName}`, description: `${tagline} 贺去病定期观察物流、制造、工业设计与船舶维修行业的 AI 品牌认知，公开研究方法与企业资料。`, basePath, content: `${header({brand})}
   <main class="wrap" id="main"><section class="hero"><div><p class="eyebrow">HEQUBING · BRAND INTELLIGENCE</p><h1>当客户问 AI，<br><em>你的品牌在哪里。</em></h1><p class="hero-copy">采购决策，正在多一个入口。<br>我们持续观察 AI 认识谁、提到谁，又遗漏了谁。<br>让企业看清自己在 AI 回答中的位置。</p><div class="actions"><a class="button" href="#industries">查看行业观察 <span aria-hidden="true">↓</span></a><a class="text-link" href="#self-check">了解品牌自查 <span aria-hidden="true">↗</span></a></div></div><div class="hero-plate"><span class="plate-label">THE NEXT POINT OF DISCOVERY</span>${orbitArt()}<div class="plate-caption"><span>品牌与 AI 的认知交汇</span><span>研究视角 / 001</span></div></div></section>
   <div class="issue-strip" aria-label="本期研究概况"><div><span class="figure">${esc(issue.replace('-', ' / '))}</span><div><strong>本期行业观察</strong><span>按月留档，持续追踪</span></div></div><div><span class="figure">${String(boards.length).padStart(2, '0')}</span><div><strong>行业研究议题</strong><span>同题观察，分期发布</span></div></div><div><span class="figure long-figure">公开 · 可溯</span><div><strong>方法与来源</strong><span>每一步有据可查</span></div></div></div>
   ${boards.some(b => b.isSynthetic) ? '<div class="warn"><b>本站当前包含演示数据。</b>带“演示数据”标记的榜单由程序合成，不是真实测评结果，禁止对外引用。</div>' : ''}
@@ -51,7 +56,7 @@ export function renderPendingBoard({ id, title, brand, siteName, issue, reason, 
   const companies = candidateReview?.entities ?? [];
   const candidateCards = companies.map((e, i) => {
     const sources = e.sources.filter(s => /^https?:\/\//i.test(s.url));
-    return `<article class="company"><div class="company-heading"><div><h3>${esc(e.name)}</h3><p class="company-role">研究候选${e.affiliation === '发起人关联企业' ? ' · 发起人关联企业' : ''}</p></div><span class="company-index" aria-hidden="true">ARCHIVE / ${String(i + 1).padStart(2, '0')}</span></div><div class="company-links">${sources[0] ? `<a href="${esc(sources[0].url)}" target="_blank" rel="noopener noreferrer">访问企业官网 ↗</a>` : ''}<a href="${DIRECTORY}">浏览开放企业目录 ↗</a></div><details><summary>来源与核验说明 · ${sources.length} 项官网资料</summary><div class="evidence"><ul>${sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">官网来源 ↗</a> · ${esc(s.supports)}</li>`).join('')}</ul><p>待核对：${esc(e.pending.join('；'))}</p></div></details></article>`;
+    return `<article class="company"><div class="company-heading"><div><h3>${esc(e.name)}</h3><p class="company-role">研究候选${['发起人关联企业', '用户师兄企业'].includes(e.affiliation) ? ` · ${esc(e.affiliation)}` : ''}</p></div><span class="company-index" aria-hidden="true">ARCHIVE / ${String(i + 1).padStart(2, '0')}</span></div><div class="company-links">${sources[0] ? `<a href="${esc(sources[0].url)}" target="_blank" rel="noopener noreferrer">访问资料来源 ↗</a>` : ''}<a href="${DIRECTORY}">浏览开放企业目录 ↗</a></div><details><summary>来源与核验说明 · ${sources.length} 项来源资料</summary><div class="evidence"><ul>${sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">资料来源 ↗</a> · ${esc(s.supports)}</li>`).join('')}</ul><p>待核对：${esc(e.pending.join('；'))}</p></div></details></article>`;
   }).join('');
   const questionList = prompts.map(p => `<li><p>${esc(p.text)}</p><small>${p.purpose === 'ranking' ? '观察候选企业提及' : '观察采购方法，不进入提及率分母'}</small></li>`).join('');
   return page({ title: `${title} · ${issue} — ${brand}`, description: `${title}的调查范围与固定题库。${statusText}；支持企业 AI 认知自查与资料纠错。`, content: `${header({brand,home:'../index.html',method:'../methodology.html'})}<main class="wrap" id="main"><nav class="breadcrumb" aria-label="当前位置"><a href="../index.html">行业观察</a><span aria-hidden="true">/</span><span>${esc(info.short)}</span><span aria-hidden="true">/</span><span>${esc(issue)}</span></nav>

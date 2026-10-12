@@ -16,9 +16,9 @@ test('Bootstrap 有放回抽样保留重复样本的权重', () => {
   assert.equal(headToHead([a, a, b], entities).scores.get('a').meanWinRate, 200 / 3);
   assert.equal(headToHead([a, b, b], entities).scores.get('a').meanWinRate, 100 / 3);
 });
-test('离线计划覆盖三个行业并明确尚未采样', () => {
+test('离线计划覆盖四个行业并明确尚未采样', () => {
   assert.deepEqual(SURVEY_ACTIONS, ['survey.list', 'survey.plan', 'survey.report', 'survey.brief']);
-  assert.deepEqual(surveyAction('survey.list', {}, catalog).map(i => i.id), ['philippines-logistics', 'power-cord-factories', 'industrial-design']);
+  assert.deepEqual(surveyAction('survey.list', {}, catalog).map(i => i.id), ['philippines-logistics', 'power-cord-factories', 'industrial-design', 'marine-repair']);
   for (const { id } of catalog.industries) {
     const plan = surveyAction('survey.plan', { industry: id }, catalog);
     assert.equal(plan.collectionStatus, 'not_started');
@@ -40,6 +40,21 @@ test('同行比较使用同一道题的真实分母，未采样题保持 null', 
   assert.equal(untested.samples, 0);
   assert.equal(untested.metrics[0].mentionRate, null);
   assert.deepEqual(untested.evidenceIds, []);
+});
+
+test('船舶维修未采样保留未知，同名航运企业不会算作伟海', () => {
+  const marine = catalog.industries.find(i => i.id === 'marine-repair');
+  const input = { industry: marine.id, samples: [] };
+  const empty = surveyAction('survey.report', input, catalog);
+  assert.equal(empty.status, 'no_real_samples');
+  assert.equal(empty.coverage.validSamples, 0);
+  assert.deepEqual(empty.byModel, []);
+  const sample = { sampleId: 'marine-test', industryId: marine.id, promptId: 'mr01', prompt: marine.prompts[0].text,
+    engine: 'test', model: 'test-model', channel: 'api', ts: '2026-10-09T00:00:00Z', raw: 'Grand Ocean Shipping 提供海运运输。' };
+  const unrelated = surveyAction('survey.report', { ...input, samples: [sample] }, catalog);
+  assert.equal(unrelated.byModel[0].metrics[0].mentionRate, 0);
+  const traditional = surveyAction('survey.report', { ...input, samples: [{ ...sample, raw: '偉海海事服務有限公司提供設備維修。' }] }, catalog);
+  assert.equal(traditional.byModel[0].metrics[0].mentionRate, 1);
 });
 
 test('不同地区、语言、联网和调查批次不混为一组', () => {

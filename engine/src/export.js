@@ -140,6 +140,7 @@ export function toPublicIndex({ siteName, boards }) {
       url: b.dataUrl ?? `data/${b.id}.json`,
       pageUrl: b.href,
       ...(b.status ? { status: b.status, issue: b.issue, reportable: b.reportable } : {}),
+      ...(b.issue ? { issue: b.issue } : {}),
       sampleCount: b.sampleCount,
       entityCount: b.entityCount,
       engines: b.engines,

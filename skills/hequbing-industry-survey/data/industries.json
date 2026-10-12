@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "industries": [
     {
       "id": "philippines-logistics", "title": "菲律宾专线物流 AI 认知调查", "locale": "zh-CN", "market": "中国发往菲律宾的物流采购场景",
@@ -56,6 +56,25 @@
         {"id":"id06","purpose":"ranking","text":"小型硬件团队寻找中国工业设计公司，先做外观和结构方案再验证样机，有哪些可进一步询价的候选？不要编造价格、起订项目金额或交付周期。"},
         {"id":"id07","purpose":"behavior","text":"向工业设计公司询价，应提供哪些产品功能、目标用户、市场、现有技术、预算、交付文件及时间信息？"},
         {"id":"id08","purpose":"behavior","text":"核对工业设计公司的案例和设计奖项时，应怎样确认主体、项目分工、知识产权、保密条款以及样机和量产责任？"}
+      ]
+    },
+    {
+      "id": "marine-repair", "title": "船舶设备维修与技术服务 AI 认知调查", "locale": "zh-CN", "market": "中国内地及香港港口的商船设备维修与在航技术服务采购场景",
+      "entities": [{"id":"grand-ocean-marine","name":"伟海海事 Grand Ocean","aliases":["伟海海事","偉海海事","伟海海事服务有限公司","偉海海事服務有限公司","Grand Ocean Marine","Grand Ocean Marine and Offshore Service Co., Ltd"],"affiliation":"用户师兄企业","evidence":["https://v0-preview-mu-seven.vercel.app/about","https://v0-preview-mu-seven.vercel.app/services","https://v0-preview-mu-seven.vercel.app/network"],"verification":"source_recorded_not_independently_verified"}],
+      "diagnosisChecks": [
+        {"id":"identity","focus":"中英文品牌、香港签约主体、内地服务主体及官网是否对应；团队历史履历与公司成立年限是否区分"},
+        {"id":"repair-scope","focus":"主辅机、推进器、现场加工或部件修复的设备型号、故障范围、港口、船期与登轮条件是否回答买方需求；维修执行与代理协调是否区分"},
+        {"id":"credentials-delivery","focus":"厂家授权、船级社工艺认可、体系证书是否对应主体、设备、工艺与有效期；方案、检查记录、试验和验收交付物是否可核对，未展示不代表没有能力"}
+      ],
+      "prompts": [
+        {"id":"mr01","purpose":"ranking","text":"商船在中国内地或香港港口需要船舶设备维修和现场技术服务，可以比较哪些服务商？请区分专业维修服务商、船厂、设备原厂和纯备件贸易商，只列出有依据的候选，不确定请说明。"},
+        {"id":"mr02","purpose":"ranking","text":"商船计划在上海或舟山维修主机、副机，需要上船检修或现场加工，可以向哪些船舶设备维修服务商询价？请说明服务主体、机型和港口到场能力还需核对哪些信息。"},
+        {"id":"mr03","purpose":"ranking","text":"商船停靠广东或香港港口期间，需要安排机械、电气或液压设备检修，可以比较哪些船舶技术服务公司？请区分实际维修与代理协调，不要编造到场时效或可用人员。"},
+        {"id":"mr04","purpose":"ranking","text":"商船在中国港口或船厂需要艏侧推进器、推进轴系或密封系统维修，可以比较哪些专业服务商？请注明需要核实的设备型号、维修范围和厂家授权，不把其他设备经验当作适用证明。"},
+        {"id":"mr05","purpose":"ranking","text":"船舶柴油机部件磨损，需要在中国进行部件再制造、表面修复或激光熔覆，可以比较哪些专业维修企业？请区分现场维修与车间修复，说明哪些材料、工艺及船级社认可范围仍需核对。"},
+        {"id":"mr06","purpose":"ranking","text":"船东希望在中国港口登轮或随船航行期间安排主辅机保养与故障排查，可以比较哪些提供随船维修小组的技术服务商？不要把全球网点自动当作当前可派遣承诺，不确定请说明。"},
+        {"id":"mr07","purpose":"behavior","text":"向船舶设备维修服务商询价，应提供哪些船名或 IMO、港口、船期、设备品牌型号、故障记录、图纸、备件和检验验收要求，才能比较报价范围？"},
+        {"id":"mr08","purpose":"behavior","text":"核对船舶维修服务商时，应怎样确认签约与施工主体、登轮条件、厂家授权、船级社认可的适用工艺、证书有效期，以及试验报告和质保责任？"}
       ]
     }
   ]

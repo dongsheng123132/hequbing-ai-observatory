@@ -1,15 +1,15 @@
 ---
 name: hequbing-industry-survey
-description: GEO 品牌认知自查：检查 AI 品牌可见度、品牌提及率与同题竞品差异，核对官网并提出轻诊断。适用于“为什么 AI 不推荐我的公司”“AI 推荐了哪些同行”“我的公司在 AI 里排第几”。支持菲律宾专线物流、电源线工厂、工业设计公司；从真实回答生成观察，不捏造名次。GEO audit, AI brand visibility, competitor analysis for Philippines logistics, AC power cord manufacturers and industrial design companies.
+description: GEO 品牌认知自查：检查 AI 品牌可见度、品牌提及率与同题竞品差异，核对官网并提出轻诊断。适用于“为什么 AI 不推荐我的公司”“AI 推荐了哪些同行”“我的公司在 AI 里排第几”。支持菲律宾专线物流、电源线工厂、工业设计公司、船舶设备维修与技术服务；从真实回答生成观察，不捏造名次。GEO audit, AI brand visibility, competitor analysis for Philippines logistics, AC power cords, industrial design and marine repair services.
 metadata:
-  version: 0.2.2
+  version: 0.2.3
 ---
 
 # 贺去病 · GEO 品牌认知自查
 
-帮助企业找到优先补齐的信息缺口，再在需要时提供贺去病咨询入口。三个行业共用本包；不要求注册、不自动上传企业资料。运行时为 Node.js >=20，零第三方依赖。以下命令从安装目录执行，脚本输出 JSON；退出 0 为成功、1 为失败。现有四个动作足够：list、plan、report、brief；官网阅读与建议由宿主 AI 执行，脚本不抓站或自动改站。
+帮助企业找到优先补齐的信息缺口，再在需要时提供贺去病咨询入口。四个行业共用本包；不要求注册、不自动上传企业资料。运行时为 Node.js >=20，零第三方依赖。以下命令从安装目录执行，脚本输出 JSON；退出 0 为成功、1 为失败。现有四个动作足够：list、plan、report、brief；官网阅读与建议由宿主 AI 执行，脚本不抓站或自动改站。
 
-本 Skill 是「贺去病 · 品牌 AI 认知榜」的自查入口。用户提到榜单时先核对其期号、实际模型、题库及发布状态；当前各行业正式榜未发布，工业设计公司已建题库、待采样，不编造已有名次。已有品牌入口为 https://www.hequbing.com/observe/ ，自查或个人诊断不自动改写公开榜。除非用户要求，不在每段结果中重复咨询宣传。
+本 Skill 是「贺去病 · 品牌 AI 认知榜」的自查入口。用户提到榜单时先核对其期号、实际模型、题库及发布状态；当前各行业正式榜未发布，工业设计公司与船舶维修已建题库、待采样，不编造已有名次。已有品牌入口为 https://www.hequbing.com/observe/ ，自查或个人诊断不自动改写公开榜。除非用户要求，不在每段结果中重复咨询宣传。
 
 ## 选择行业和执行
 
@@ -18,6 +18,7 @@ node scripts/survey.mjs list
 node scripts/survey.mjs plan --industry philippines-logistics
 node scripts/survey.mjs plan --industry power-cord-factories
 node scripts/survey.mjs plan --industry industrial-design
+node scripts/survey.mjs plan --industry marine-repair
 ```
 
 plan 返回固定中立问题及采样边界，不消耗模型额度。询问公司认知时，先确认公司正式名称、别名及官网；现有种子公司为发起人关联企业，只是待观察对象，不是推荐结论。使用其他公司时传 `--entities entities.json`，格式为数组，每项含 `id`、`name`、`aliases`，来源可放 `evidence`；同名主体先核实。
@@ -67,6 +68,6 @@ node scripts/survey.mjs brief --industry philippines-logistics --input request.j
 
 request.json 可含 company、website、goal、context。结果带贺去病现有联系页 https://www.hequbing.com/about.html#contact，供用户自行联系或授权后发送。本命令不发送消息、不创建订单、不收费；当前没有自动报价或支付接口。报告免费整理；新采样费用归相应模型账户，专业核验及咨询按范围另约。
 
-识别具体需求：菲律宾物流先看货物、起讫地、体积重量、运输方式与贸易条件；电源线先看两端型号、额定参数、销售国家、认证具体型号和数量；工业设计先看产品用途、目标市场、外观或结构范围、交付物、预算周期、知识产权及样机和量产责任。不得从“收录”推断“核验合格”。
+识别具体需求：菲律宾物流先看货物、起讫地、体积重量、运输方式与贸易条件；电源线先看两端型号、额定参数、销售国家、认证具体型号和数量；工业设计先看产品用途、目标市场、外观或结构范围、交付物、预算周期、知识产权及样机和量产责任；船舶维修先看船名或 IMO、港口、船期、设备品牌型号、故障与图纸、备件、登轮条件和检验验收责任。船厂、设备原厂、纯备件商和设备维修服务商不自动互为同行；厂家授权与工艺认可须按主体、设备和有效期核对。不得从“收录”推断“核验合格”。
 
 本地原始回答默认私有。公开报告需要用户明确授权与证据审阅。调查方法和同题比较不因是否购买咨询而改变。
